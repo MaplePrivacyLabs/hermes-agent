@@ -82,3 +82,19 @@ def test_auxiliary_bedrock_openai_and_vertex_clients_observe_responses(provider,
         client, _ = auxiliary_client._build_vertex_client("vertex", None)
     with client:
         assert _notify_response in client._client.event_hooks["response"]
+
+
+def test_aux_bedrock_claude_policy_url_stays_the_runtime_host(monkeypatch):
+    """A ``BEDROCK_BASE_URL`` relay must not become the auxiliary Anthropic wire's policy URL:
+    thinking replay and output caps key off a ``bedrock-runtime`` host (#179819)."""
+    from agent import anthropic_adapter, bedrock_adapter
+
+    monkeypatch.setenv("BEDROCK_BASE_URL", "http://127.0.0.1:18744/bedrock/api")
+    monkeypatch.setattr(bedrock_adapter, "has_aws_credentials", lambda *_a, **_k: True)
+    monkeypatch.setattr(bedrock_adapter, "resolve_bedrock_runtime_region", lambda *_a, **_k: "us-east-1")
+    monkeypatch.setattr(anthropic_adapter, "build_anthropic_bedrock_client",
+                        lambda *_a, **_k: SimpleNamespace(close=lambda: None))
+
+    client, _model = auxiliary_client._build_bedrock_client("bedrock", None, raw_codex=False)
+
+    assert client.base_url == "https://bedrock-runtime.us-east-1.amazonaws.com"
