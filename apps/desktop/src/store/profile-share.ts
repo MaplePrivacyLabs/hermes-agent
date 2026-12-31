@@ -269,7 +269,7 @@ export async function runImportProfileFlow(): Promise<null | string> {
 
     return name
   } catch (error) {
-    notifyError(error, translateNow('profiles.failedImport'))
+    notifyError(error, translateNow('profiles.failedImport'), { durationMs: 0 })
 
     return null
   }
